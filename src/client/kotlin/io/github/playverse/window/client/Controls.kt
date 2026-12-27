@@ -21,6 +21,7 @@ import icyllis.modernui.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import icyllis.modernui.widget.ArrayAdapter
 import icyllis.modernui.widget.Button
 import icyllis.modernui.widget.CheckBox
+import icyllis.modernui.widget.Checkable2
 import icyllis.modernui.widget.EditText
 import icyllis.modernui.widget.ImageView
 import icyllis.modernui.widget.LinearLayout
@@ -28,6 +29,7 @@ import icyllis.modernui.widget.RadioButton
 import icyllis.modernui.widget.ScrollView
 import icyllis.modernui.widget.SeekBar
 import icyllis.modernui.widget.Spinner
+import icyllis.modernui.widget.Switch
 import icyllis.modernui.widget.TextView
 import io.github.playverse.window.api.Element
 import io.github.playverse.window.api.Widget
@@ -52,7 +54,8 @@ internal fun registerControls() {
         Widget(label)
     }
     WidgetTypes.register("button", ::createButton)
-    WidgetTypes.register("check_box", ::CheckBoxWidget)
+    WidgetTypes.register("check_box") { CheckBoxWidget(it, if (it.style.isMaterial) CheckBox(it.context) else CheckBox(it.context, null, null, null)) }
+    WidgetTypes.register("switch") { CheckBoxWidget(it, if (it.style.isMaterial) Switch(it.context) else CheckBox(it.context, null, null, null)) }
     WidgetTypes.register("radio_group", ::RadioWidget)
     WidgetTypes.register("text_field") { TextWidget(it, it.field()) }
     WidgetTypes.register("password_field") { TextWidget(it, it.field()) }
@@ -167,27 +170,27 @@ private fun Element.checkSkin(isRound: Boolean): Skin {
     }
 }
 
-private class CheckBoxWidget(element: Element) : Widget(if (element.style.isMaterial) CheckBox(element.context) else CheckBox(element.context, null, null, null)) {
+private class CheckBoxWidget(element: Element, private val box: Button) : Widget(box) {
 
-    private val box = view as CheckBox
+    private val checkable = box as Checkable2
 
-    override val value get() = box.isChecked
+    override val value get() = checkable.isChecked
 
     init {
         element.style.text(box)
         box.text = element.text("text")
         box.gravity = Gravity.CENTER_VERTICAL
-        if (!element.style.isMaterial) {
+        if (box is CheckBox && !element.style.isMaterial) {
             box.buttonDrawable = element.checkSkin(false)
             box.setPadding(element.context.dp(6), 0, 0, 0)
         }
-        box.isChecked = element.boolean("value")
-        box.setOnCheckedChangeListener { _, isChecked -> element.changed(isChecked) }
+        checkable.isChecked = element.boolean("value")
+        checkable.setOnCheckedChangeListener { _, isChecked -> element.changed(isChecked) }
         box.setOnClickListener { element.clicked() }
     }
 
     override fun setValue(value: Any) {
-        box.isChecked = value as Boolean
+        checkable.isChecked = value as Boolean
     }
 }
 

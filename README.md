@@ -67,6 +67,7 @@
 | `group` | `TitledBorder` | `title`, `children` |
 | `tabs` | `JTabbedPane` | `children`. 각각 `title`을 가짐, `value`: 처음 보여줄 탭 번호 |
 | `scroll` | `JScrollPane` | `children` |
+| `panel` | `CardLayout` | 처음에는 비어 있고, 코드에서 `setContent`로 채움 |
 
 `gap`(위젯 사이, 기본 6)과 `padding`을 쓸 수 있습니다. `tabs`는 제외입니다.
 
@@ -77,6 +78,7 @@
 | `label` | `text`, `color`, `size`, `background`: 둥근 배경색, `max_lines`: 넘으면 `…`로 줄임 | |
 | `button` | `text`, `color`, `size`, `default`: 입력칸에서 Enter를 누르면 눌림, `variant`: Material 스타일에서 `filled`, `tonal`, `outlined`, `text` | |
 | `check_box` | `text`, `value` | `Boolean` |
+| `switch` | `text`, `value`. `swing` 스타일에서는 체크 박스로 보임 | `Boolean` |
 | `radio_group` | `items`, `value`, `horizontal` | `String` |
 | `text_field`, `password_field` | `value`, `hint`, `max_length` | `String` |
 | `text_area` | `value`, `hint`, `max_length`, `rows`(기본 4) | `String` |
@@ -163,6 +165,16 @@ WidgetTypes.register("switch") { element ->
         override fun setValue(value: Any) { switch.isChecked = value as Boolean }
     }
 }
+```
+
+### 실행 중에 내용 채우기
+
+`panel` 위젯에는 실행 중에 만든 내용을 넣을 수 있습니다. 형식은 레이아웃 파일과 같고, 다시 부르면 전에 있던 위젯과 그 값, 리스너가 사라집니다.
+
+```kotlin
+val content = JsonParser.parseString("""{ "type": "button", "id": "hello", "text": "안녕" }""").asJsonObject
+window.setContent("panel", content)
+window.onClick("hello") { }
 ```
 
 ### 선택창

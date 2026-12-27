@@ -1,7 +1,11 @@
 package io.github.playverse.window.client
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import icyllis.modernui.mc.MuiModApi
+import icyllis.modernui.view.View
 import io.github.playverse.window.api.TexturePainter
 import io.github.playverse.window.api.Widget
 import io.github.playverse.window.api.Window
@@ -17,6 +21,7 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     private enum class Property { ITEMS, VALUE, TEXT, PAINTER, ENABLED, VISIBLE }
 
     private val state = ConcurrentHashMap<String, ConcurrentHashMap<Property, Any>>()
+    private val contents = ConcurrentHashMap<String, JsonObject>()
     private val clickListeners = ConcurrentHashMap<String, CopyOnWriteArrayList<() -> Unit>>()
     private val changeListeners = ConcurrentHashMap<String, CopyOnWriteArrayList<(Any) -> Unit>>()
     private val closingListeners = CopyOnWriteArrayList<() -> Boolean>()
@@ -73,6 +78,28 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     override fun setEnabled(widget: String, isEnabled: Boolean) = change(widget, Property.ENABLED, isEnabled)
     override fun setVisible(widget: String, isVisible: Boolean) = change(widget, Property.VISIBLE, isVisible)
 
+    override fun setContent(widget: String, content: JsonObject) {
+        contents.put(widget, content)?.let(::forget)
+        MuiModApi.postToUiThread {
+            if (frame == null) return@postToUiThread
+            (widgets[widget] as? PanelWidget)?.rebuild() ?: LOGGER.warn("Window {} has no panel {}", id, widget)
+        }
+    }
+
+    fun contentOf(widget: String?) = widget?.let(contents::get)
+
+    private fun forget(json: JsonElement) {
+        if (json is JsonArray) json.forEach(::forget)
+        if (json !is JsonObject) return
+        (json.get("id") as? JsonPrimitive)?.asString?.let {
+            state -= it
+            clickListeners -= it
+            changeListeners -= it
+            contents.remove(it)?.let(::forget)
+        }
+        json.asMap().values.forEach(::forget)
+    }
+
     override fun onClick(widget: String, listener: () -> Unit) {
         clickListeners.computeIfAbsent(widget) { CopyOnWriteArrayList() } += listener
     }
@@ -110,6 +137,18 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     /** Takes over newly built widgets, bringing back everything set by code or by the player. */
     fun attach(widgets: Map<String, Widget>) {
         this.widgets = widgets
+        restore(widgets)
+    }
+
+    /** Swaps the widgets inside of [panel] for [added]. */
+    fun replace(panel: View, added: Map<String, Widget>) {
+        val kept = widgets.filterValues { widget -> generateSequence(widget.view.parent) { it.parent }.none { it === panel } }
+        added.keys.find { it in kept }?.let { throw LayoutException("The id $it is used again") }
+        widgets = kept + added
+        restore(added)
+    }
+
+    private fun restore(widgets: Map<String, Widget>) {
         for ((name, widget) in widgets) {
             val properties = state.computeIfAbsent(name) { ConcurrentHashMap() }
             for (property in Property.entries)

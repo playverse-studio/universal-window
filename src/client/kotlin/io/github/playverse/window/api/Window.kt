@@ -1,5 +1,6 @@
 package io.github.playverse.window.api
 
+import com.google.gson.JsonObject
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -38,6 +39,14 @@ interface Window {
 
     /** Replaces the options of a combo box, list or radio group. */
     fun setItems(widget: String, items: List<String>)
+
+    /**
+     * Fills a `panel` widget with [content], a widget written as in a layout file. Use this for content that is only known at run time.
+     *
+     * What was in the panel before is gone, including the values and listeners of its widgets.
+     * Listeners and values for the new widgets can be set right after this.
+     */
+    fun setContent(widget: String, content: JsonObject)
 
     /** Lets [painter] draw a `texture` widget, every frame from now on. */
     fun setPainter(widget: String, painter: TexturePainter)

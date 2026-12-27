@@ -18,8 +18,8 @@ import io.github.playverse.window.api.WidgetTypes
 import kotlin.math.max
 import kotlin.math.min
 
-private val NARROW = setOf("button", "check_box", "image")
-private val WIDE = setOf("text_field", "password_field", "text_area", "slider", "progress_bar", "scroll", "tabs", "texture", "choices")
+private val NARROW = setOf("button", "check_box", "switch", "image")
+private val WIDE = setOf("text_field", "password_field", "text_area", "slider", "progress_bar", "scroll", "tabs", "texture", "choices", "panel")
 
 internal fun registerContainers() {
     WidgetTypes.register("column") { Widget(box(it as LayoutElement, true)) }
@@ -40,6 +40,7 @@ internal fun registerContainers() {
     WidgetTypes.register("border", ::createBorder)
     WidgetTypes.register("group", ::createGroup)
     WidgetTypes.register("tabs", ::Tabs)
+    WidgetTypes.register("panel", ::PanelWidget)
 }
 
 private fun Element.dp(name: String, default: Int) = context.dp(int(name, default))
@@ -152,6 +153,43 @@ private fun createGroup(element: Element): Widget {
         override fun setText(text: String) {
             title.text = text
         }
+    }
+}
+
+/** Shows what [OpenWindow.setContent] puts in it. */
+internal class PanelWidget(element: Element) : Widget(FrameLayout(element.context)) {
+
+    private val id = (element as LayoutElement).id
+    private val builder = (element as LayoutElement).builder
+    private val panel = view as FrameLayout
+
+    init {
+        show(builder)
+    }
+
+    fun rebuild() {
+        val window = builder.window
+        val inner = WindowBuilder(builder.context, window, builder.style)
+        try {
+            val old = panel.getChildAt(0)
+            show(inner)
+            window.replace(panel, inner.widgets)
+            old?.let(panel::removeView)
+        } catch (e: LayoutException) {
+            LOGGER.error("Cannot show panel {} of window {}: {}", id, window.id, e.message)
+            window.replace(panel, emptyMap())
+            panel.removeAllViews()
+            panel.addView(TextView(builder.context).also {
+                builder.style.text(it, builder.style.color("error"))
+                it.text = e.message
+            })
+        }
+    }
+
+    private fun show(builder: WindowBuilder) {
+        val (element, widget) = builder.build(builder.window.contentOf(id) ?: return, id.orEmpty())
+        element.warnUnused()
+        panel.addView(widget.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 }
 
