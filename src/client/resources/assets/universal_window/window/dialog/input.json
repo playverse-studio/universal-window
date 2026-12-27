@@ -1,0 +1,45 @@
+{
+  "title": "",
+  "modal": true,
+  "multiple": true,
+  "resizable": false,
+  "content": {
+    "type": "column",
+    "gap": 12,
+    "children": [
+      {
+        "id": "text",
+        "type": "label"
+      },
+      {
+        "id": "input",
+        "type": "text_field"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "spacer"
+          },
+          {
+            "id": "ok",
+            "type": "button",
+            "text": {
+              "translate": "gui.ok"
+            },
+            "default": true
+          },
+          {
+            "type": "button",
+            "text": {
+              "translate": "gui.cancel"
+            },
+            "on_click": {
+              "type": "close"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

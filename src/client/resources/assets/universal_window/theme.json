@@ -1,0 +1,19 @@
+{
+  "panel": "#EEEEEE",
+  "text": "#333333",
+  "text_disabled": "#999999",
+  "error": "#C62828",
+  "accent": "#6382BF",
+  "border": "#7A8A99",
+  "border_light": "#B8CFE5",
+  "field": "#FFFFFF",
+  "selection": "#B8CFE5",
+  "button_top": "#FFFFFF",
+  "button_bottom": "#C8D9EA",
+  "button_pressed": "#B8CFE5",
+  "title_top": "#DDE8F3",
+  "title_bottom": "#B8CFE5",
+  "title_inactive": "#E4E4E4",
+  "frame": "#6382BF",
+  "frame_inactive": "#A0A8B0"
+}

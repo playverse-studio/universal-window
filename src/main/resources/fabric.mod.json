@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "universal_window",
+	"version": "${version}",
+	"name": "Universal Window",
+	"description": "Swing-like windows for Modern UI, laid out in JSON.",
+	"authors": [
+		"Playverse"
+	],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			{
+				"value": "io.github.playverse.window.client.WindowClient",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.17.2",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*",
+		"modernui": "*"
+	}
+}

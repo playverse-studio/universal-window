@@ -1,0 +1,61 @@
+{
+  "title": "Universal Window",
+  "content": {
+    "type": "column",
+    "gap": 8,
+    "children": [
+      {
+        "type": "tabs",
+        "weight": 1,
+        "children": [
+          {
+            "type": "column",
+            "title": "Form",
+            "children": [
+              {
+                "type": "grid",
+                "columns": 2,
+                "stretch": [1],
+                "children": [
+                  { "type": "label", "text": "Name" },
+                  { "id": "name", "type": "text_field", "hint": "Steve", "max_length": 16 },
+                  { "type": "label", "text": "Password" },
+                  { "id": "password", "type": "password_field" },
+                  { "type": "label", "text": "Difficulty" },
+                  { "id": "difficulty", "type": "combo_box", "items": [{ "translate": "options.difficulty.easy" }, { "translate": "options.difficulty.normal" }, { "translate": "options.difficulty.hard" }] },
+                  { "type": "label", "text": "Volume" },
+                  { "id": "volume", "type": "slider", "value": 40 }
+                ]
+              },
+              { "id": "agree", "type": "check_box", "text": "Keep inventory", "value": true },
+              {
+                "type": "group",
+                "title": "Mode",
+                "children": [
+                  { "id": "mode", "type": "radio_group", "horizontal": true, "value": "team", "items": [{ "value": "solo", "text": "Solo" }, { "value": "team", "text": "Team" }] }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "border",
+            "title": "List",
+            "west": { "id": "biome", "type": "list", "width": 120, "value": "Desert", "items": ["Plains", "Desert", "Jungle", "Taiga", "Swamp"] },
+            "center": { "id": "notes", "type": "text_area", "hint": "Notes" },
+            "south": { "type": "progress_bar", "value": 65, "show_text": true }
+          }
+        ]
+      },
+      { "type": "separator" },
+      {
+        "type": "row",
+        "children": [
+          { "type": "button", "text": "Disabled", "enabled": false },
+          { "type": "spacer" },
+          { "type": "button", "text": "Say hi", "default": true, "tooltip": "Shows a dialog", "on_click": { "type": "message", "title": "Hello", "text": "Hello, {name}! Volume is {volume}." } },
+          { "type": "button", "text": "Close", "on_click": { "type": "close" } }
+        ]
+      }
+    ]
+  }
+}
