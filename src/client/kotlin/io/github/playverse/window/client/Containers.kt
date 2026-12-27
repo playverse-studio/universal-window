@@ -142,8 +142,8 @@ private fun createGroup(element: Element): Widget {
     frame.background = Skin { brush ->
         val top = brush.bounds.top + titleHeight / 2
         if (style.isMaterial) {
-            brush.round(style.color("border_light"), context.dp(12), top = top)
-            brush.round(style.color("panel"), context.dp(12), stroke, top = top)
+            brush.round(style.color("border_light"), context.dp(6), top = top)
+            brush.round(style.color("panel"), context.dp(6), stroke, top = top)
         } else brush.outline(style.color("border_light"), stroke, top = top)
     }
     frame.addView(box, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).also { it.topMargin = titleHeight / 2 + if (titleHeight > 0) context.dp(4) else 0 })

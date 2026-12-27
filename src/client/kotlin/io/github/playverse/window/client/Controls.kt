@@ -6,6 +6,8 @@ import icyllis.modernui.graphics.Image
 import icyllis.modernui.graphics.Rect
 import icyllis.modernui.graphics.drawable.ColorDrawable
 import icyllis.modernui.graphics.drawable.Drawable
+import icyllis.modernui.graphics.drawable.LayerDrawable
+import icyllis.modernui.graphics.drawable.ShapeDrawable
 import icyllis.modernui.text.Editable
 import icyllis.modernui.text.InputFilter
 import icyllis.modernui.text.TextUtils
@@ -44,7 +46,7 @@ internal fun registerControls() {
         }
         if (element.has("background")) {
             val color = element.color("background", "")
-            label.background = Skin { it.round(color, it.bounds.height() / 2) }
+            label.background = Skin { it.round(color, element.context.dp(4)) }
             label.setPadding(label.dp(12f), label.dp(5f), label.dp(12f), label.dp(5f))
         }
         Widget(label)
@@ -90,8 +92,8 @@ private fun Element.fieldSkin(): Skin {
         val fill = style.color(if (isEnabled) "field" else "panel")
         val border = style.color(if (isFocused) "accent" else "border")
         if (style.isMaterial) {
-            brush.round(border, context.dp(8))
-            brush.round(fill, context.dp(8), stroke)
+            brush.round(border, context.dp(4))
+            brush.round(fill, context.dp(4), stroke)
         } else {
             brush.fill(fill)
             brush.outline(border, stroke)
@@ -111,6 +113,9 @@ private fun createButton(element: Element): Widget {
     button.setOnClickListener { element.clicked() }
     if (style.isMaterial) {
         button.typeface = Style.SANS_SERIF
+        (button.background as? LayerDrawable)?.let { layers ->
+            for (i in 0 until layers.numberOfLayers) (layers.getDrawable(i) as? ShapeDrawable)?.setCornerRadius(context.dp(4).toFloat())
+        }
         if (element.has("color")) button.setTextColor(element.color("color", "text"))
         if (element.has("size")) button.textSize = element.int("size").toFloat()
         return Widget(button)
@@ -381,7 +386,7 @@ private class ListWidget(private val element: Element) : Widget(ScrollView(eleme
             row.background = Skin { brush ->
                 val isSelected = option.value == selected
                 if (style.isMaterial) {
-                    if (isSelected || isHovered) brush.round(if (isSelected) style.color("selection") else style.hover(), element.context.dp(6))
+                    if (isSelected || isHovered) brush.round(if (isSelected) style.color("selection") else style.hover(), element.context.dp(4))
                 } else if (isSelected) brush.fill(style.color("selection"))
             }
             row.setOnClickListener {

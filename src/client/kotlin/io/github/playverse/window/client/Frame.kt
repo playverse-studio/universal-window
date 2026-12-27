@@ -67,7 +67,7 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         background = Skin { brush ->
             val border = style.color(if (isActive) "frame" else "frame_inactive")
             if (style.isMaterial) {
-                val radius = if (isMaximized && !isMinimized) 0 else dp(28)
+                val radius = if (isMaximized && !isMinimized) 0 else dp(8)
                 brush.round(border, radius)
                 brush.round(style.color("panel"), radius, max(1, dp(1)))
             } else {
