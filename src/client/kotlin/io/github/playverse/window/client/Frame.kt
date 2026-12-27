@@ -126,6 +126,10 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         isMaximizable = root.boolean("maximizable", isResizable)
         val width = root.int("width")
         val height = root.int("height")
+        window.contentSize?.takeIf { !isPlaced }?.let { (contentWidth, contentHeight) ->
+            frameWidth = context.dp(contentWidth) + (edge + padding) * 2
+            frameHeight = context.dp(contentHeight) + (edge + padding) * 2 + titleHeight
+        }
         if (!isPlaced) {
             if (width > 0) frameWidth = context.dp(width)
             if (height > 0) frameHeight = context.dp(height)

@@ -9,14 +9,18 @@ import icyllis.modernui.view.KeyEvent
 import icyllis.modernui.view.LayoutInflater
 import icyllis.modernui.view.View
 import icyllis.modernui.view.ViewGroup
+import io.github.playverse.window.api.TexturePainter
 import io.github.playverse.window.api.Window
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.ResourceLocation
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Keeps the open windows and the screen that shows them. Runs on the client thread. */
 internal object Desktop {
+
+    private val TEXTURE = ResourceLocation.fromNamespaceAndPath(MOD_ID, "texture")
 
     val windows = CopyOnWriteArrayList<OpenWindow>()
 
@@ -34,9 +38,22 @@ internal object Desktop {
             it.toFront()
             return it
         }
-        val window = OpenWindow(id, Layouts[id])
+        return show(OpenWindow(id, Layouts[id]))
+    }
+
+    fun openTexture(title: String, width: Int, height: Int, painter: TexturePainter): Window {
+        check(client.isSameThread) { "Windows must be opened on the client thread" }
+        val window = OpenWindow(TEXTURE, Layouts[TEXTURE], width to height)
+        window.title = title
+        window.setPainter("texture", painter)
+        return show(window)
+    }
+
+    fun isShownBy(screen: Screen) = fragment != null && (screen as? MuiScreen)?.fragment === fragment
+
+    private fun show(window: OpenWindow): Window {
         windows += window
-        setups[id]?.forEach { it(window) }
+        setups[window.id]?.forEach { it(window) }
         val fragment = fragment ?: DesktopFragment().also {
             fragment = it
             client.setScreen(Screens.create(it, client.screen))

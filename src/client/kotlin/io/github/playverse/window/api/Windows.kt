@@ -30,4 +30,15 @@ object Windows {
      */
     @JvmStatic
     fun open(id: ResourceLocation): Window = Desktop.open(id)
+
+    /**
+     * Opens a window that shows nothing but a texture drawn by [painter]. Needs no layout file. Must be called on the client thread.
+     *
+     * Every call opens a new window. The texture follows the size of the window.
+     *
+     * @param width the width of the picture in dp
+     * @param height the height of the picture in dp
+     */
+    @JvmStatic
+    fun openTexture(title: String, width: Int, height: Int, painter: TexturePainter): Window = Desktop.openTexture(title, width, height, painter)
 }

@@ -20,6 +20,7 @@ internal object WindowClient : ClientModInitializer {
     override fun onInitializeClient() {
         registerControls()
         registerContainers()
+        TextureSurfaces.register()
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(Layouts)
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             dispatcher.register(

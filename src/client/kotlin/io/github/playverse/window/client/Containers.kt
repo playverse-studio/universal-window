@@ -19,7 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 private val NARROW = setOf("button", "check_box", "image")
-private val WIDE = setOf("text_field", "password_field", "text_area", "slider", "progress_bar", "scroll", "tabs")
+private val WIDE = setOf("text_field", "password_field", "text_area", "slider", "progress_bar", "scroll", "tabs", "texture")
 
 internal fun registerContainers() {
     WidgetTypes.register("column") { Widget(box(it as LayoutElement, true)) }

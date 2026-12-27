@@ -44,6 +44,9 @@ open class Widget(
     /** Shows options set by code. */
     open fun setItems(items: List<String>) {}
 
+    /** Shows what a painter draws. */
+    open fun setPainter(painter: TexturePainter) {}
+
     /** Enables or disables the widget. */
     open fun setEnabled(isEnabled: Boolean) {
         view.isEnabled = isEnabled

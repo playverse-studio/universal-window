@@ -36,6 +36,9 @@ interface Window {
     /** Replaces the options of a combo box, list or radio group. */
     fun setItems(widget: String, items: List<String>)
 
+    /** Lets [painter] draw a `texture` widget, every frame from now on. */
+    fun setPainter(widget: String, painter: TexturePainter)
+
     /** Enables or disables a widget. */
     fun setEnabled(widget: String, isEnabled: Boolean)
 

@@ -83,6 +83,7 @@
 | `slider` | `min`, `max`(기본 100), `value` | `Int` |
 | `progress_bar` | `min`, `max`(기본 100), `value`, `show_text` | `Int` |
 | `image` | `texture`: `minecraft:item/diamond.png`처럼 `textures` 아래 경로 | |
+| `texture` | 코드로 그리는 GPU 텍스처. [텍스처 창](#텍스처-창) 참고 | |
 | `separator`, `spacer` | 구분선, 빈 공간 | |
 
 `items`에는 문자열이나 `{ "value": "easy", "text": "쉬움" }`을 넣습니다.
@@ -148,6 +149,32 @@ WidgetTypes.register("switch") { element ->
 }
 ```
 
+### 텍스처 창
+
+GPU에서 그린 화면을 창에 띄웁니다. JSON이 필요 없습니다.
+
+![텍스처 창](docs/texture.png)
+
+```kotlin
+// 이미 렌더링한 OpenGL 텍스처 띄우기
+Windows.openTexture("카메라", 320, 180) { frame ->
+    frame.copy(textureId, textureWidth, textureHeight)
+}
+
+// 아이템, 엔티티, 글자 그리기
+Windows.openTexture("아이템", 240, 160) { frame ->
+    frame.gui { graphics, width, height ->
+        graphics.renderItem(ItemStack(Items.DIAMOND_SWORD), 4, 4)
+    }
+}
+```
+
+- 보이는 동안 매 프레임 렌더 스레드에서 불립니다. 최소화하거나 다른 탭에 가려지면 멈춥니다.
+- `frame.target`은 이미 바인딩된 `RenderTarget`입니다. 직접 만든 셰이더나 OpenGL로 바로 그릴 수 있습니다.
+- 텍스처 크기는 창 크기를 따라갑니다. 투명도는 무시하고 불투명하게 보여줍니다.
+- `copy`는 마인크래프트의 OpenGL 컨텍스트나 그와 공유된 컨텍스트의 2D 텍스처만 받습니다. 업로드한 이미지처럼 첫 줄이 위쪽이면 `isTopFirst = true`를 넣습니다.
+- 다른 위젯과 함께 쓰려면 JSON에 `{ "id": "view", "type": "texture", "width": 320, "height": 180 }`을 넣고 `window.setPainter("view") { frame -> ... }`를 부릅니다.
+
 ### 의존성 추가
 
 `build.gradle.kts`
@@ -158,7 +185,7 @@ repositories {
 }
 
 dependencies {
-	modImplementation("com.github.playverse-studio:universal-window:1.0.0")
+	modImplementation("com.github.playverse-studio:universal-window:1.1.0")
 }
 ```
 

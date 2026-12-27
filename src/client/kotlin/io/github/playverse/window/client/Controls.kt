@@ -50,6 +50,7 @@ internal fun registerControls() {
     WidgetTypes.register("separator") { element -> Widget(Blank(element.context).also { it.background = ColorDrawable(element.color("color", "border_light")) }) }
     WidgetTypes.register("spacer") { Widget(Blank(it.context)) }
     WidgetTypes.register("image", ::createImage)
+    WidgetTypes.register("texture", ::TextureWidget)
 }
 
 /** Takes no space by itself, while a plain view would take all it can get. */
