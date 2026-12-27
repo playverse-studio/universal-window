@@ -25,6 +25,9 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     @Volatile
     private var customTitle: String? = null
 
+    /** What a dialog lets the player pick from. */
+    var choices: ChoicePanel<*>? = null
+
     /** Only touched on the UI thread. */
     var frame: Frame? = null
     private var widgets = emptyMap<String, Widget>()

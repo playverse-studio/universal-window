@@ -39,7 +39,7 @@ internal class TextureWidget(element: Element) : Widget(TextureView(element.cont
 }
 
 /** Shows an image of Modern UI that the render thread keeps filling, so that other windows can cover it like any other view. */
-private class TextureView(context: Context) : View(context) {
+internal open class TextureView(context: Context) : View(context) {
 
     val surface = TextureSurface(::invalidate)
 

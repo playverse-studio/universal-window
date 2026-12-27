@@ -49,6 +49,15 @@ internal object Desktop {
         return show(window)
     }
 
+    fun openDialog(name: String, title: String, choices: ChoicePanel<*>? = null): Window {
+        check(client.isSameThread) { "Dialogs must be opened on the client thread" }
+        val id = ResourceLocation.fromNamespaceAndPath(MOD_ID, "dialog/$name")
+        val window = OpenWindow(id, Layouts[id])
+        window.title = title
+        window.choices = choices
+        return show(window)
+    }
+
     fun isShownBy(screen: Screen) = fragment != null && (screen as? MuiScreen)?.fragment === fragment
 
     private fun show(window: OpenWindow): Window {

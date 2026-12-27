@@ -149,6 +149,40 @@ WidgetTypes.register("switch") { element ->
 }
 ```
 
+### 선택창
+
+![아이템 선택창](docs/items.png)
+
+```kotlin
+Dialogs.createItemSelectDialog("원목 고르기", "#minecraft:logs").show { item ->
+    if (item != null) println(item)
+}
+```
+
+`show`는 기다리지 않고 결과를 콜백으로 줍니다. 취소하면 `null`입니다. 만든 창은 여러 번 띄울 수 있고, `initial`에 처음 선택할 값을 넣을 수 있습니다.
+
+| 메서드 | 결과 |
+|---|---|
+| `createItemSelectDialog(제목, 타입)` | `Item` |
+| `createBlockSelectDialog(제목, 타입)` | `Block` |
+| `createEntitySelectDialog(제목, 타입)` | `EntityType` |
+| `createPlayerSelectDialog(제목)` | 접속 중인 플레이어의 `GameProfile` |
+| `createColorSelectDialog(제목)` | `0xRRGGBB` |
+| `createFileSelectDialog(제목, 폴더, 확장자...)` | `Path` |
+| `createSelectDialog(제목, 목록, 격자)` | `Choice`에 넣은 값 |
+
+타입은 태그(`#minecraft:logs`), ID 하나(`minecraft:stone`), `null`(전부) 중 하나입니다. 태그는 월드에 들어가 있을 때만 쓸 수 있습니다.
+
+```kotlin
+val kits = listOf(
+    Choice("warrior", "전사") { graphics, x, y -> graphics.renderItem(ItemStack(Items.IRON_SWORD), x, y) },
+    Choice("archer", "궁수") { graphics, x, y -> graphics.renderItem(ItemStack(Items.BOW), x, y) }
+)
+Dialogs.createSelectDialog("직업 선택", kits).show { kit -> }
+```
+
+모양은 `assets/universal_window/window/dialog/`의 `select.json`, `color.json`, `file.json`으로 바꿀 수 있습니다.
+
 ### 텍스처 창
 
 GPU에서 그린 화면을 창에 띄웁니다. JSON이 필요 없습니다.
@@ -185,7 +219,7 @@ repositories {
 }
 
 dependencies {
-	modImplementation("com.github.playverse-studio:universal-window:1.1.0")
+	modImplementation("com.github.playverse-studio:universal-window:1.2.0")
 }
 ```
 

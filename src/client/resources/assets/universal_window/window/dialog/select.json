@@ -1,0 +1,54 @@
+{
+  "title": "",
+  "modal": true,
+  "multiple": true,
+  "width": 400,
+  "height": 400,
+  "content": {
+    "type": "column",
+    "gap": 8,
+    "children": [
+      {
+        "id": "search",
+        "type": "text_field",
+        "hint": {
+          "translate": "universal_window.search"
+        }
+      },
+      {
+        "id": "choices",
+        "type": "choices",
+        "weight": 1
+      },
+      {
+        "id": "detail",
+        "type": "label"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "spacer"
+          },
+          {
+            "id": "ok",
+            "type": "button",
+            "text": {
+              "translate": "gui.ok"
+            },
+            "default": true
+          },
+          {
+            "type": "button",
+            "text": {
+              "translate": "gui.cancel"
+            },
+            "on_click": {
+              "type": "close"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

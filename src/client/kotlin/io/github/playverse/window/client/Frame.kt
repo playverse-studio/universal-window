@@ -206,7 +206,7 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         }
         if (!isPlaced) {
             isPlaced = true
-            val offset = dp(24f) * (order % 8)
+            val offset = if (isModal) 0 else dp(24f) * (order % 8)
             frameX = ((width - measuredWidth) / 2 + offset).coerceIn(0, max(0, width - measuredWidth))
             frameY = ((height - measuredHeight) / 2 + offset).coerceIn(0, max(0, height - measuredHeight))
         }

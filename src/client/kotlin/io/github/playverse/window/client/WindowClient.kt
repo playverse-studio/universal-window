@@ -1,5 +1,6 @@
 package io.github.playverse.window.client
 
+import io.github.playverse.window.api.WidgetTypes
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal
@@ -20,6 +21,7 @@ internal object WindowClient : ClientModInitializer {
     override fun onInitializeClient() {
         registerControls()
         registerContainers()
+        WidgetTypes.register("choices", ::ChoicesWidget)
         TextureSurfaces.register()
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(Layouts)
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->

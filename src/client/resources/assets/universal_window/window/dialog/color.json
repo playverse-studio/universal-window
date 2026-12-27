@@ -1,0 +1,86 @@
+{
+  "title": "",
+  "modal": true,
+  "multiple": true,
+  "width": 300,
+  "content": {
+    "type": "column",
+    "gap": 8,
+    "children": [
+      {
+        "id": "preview",
+        "type": "texture",
+        "height": 48
+      },
+      {
+        "type": "grid",
+        "stretch": [
+          1
+        ],
+        "children": [
+          {
+            "type": "label",
+            "text": "R"
+          },
+          {
+            "id": "red",
+            "type": "slider",
+            "max": 255
+          },
+          {
+            "type": "label",
+            "text": "G"
+          },
+          {
+            "id": "green",
+            "type": "slider",
+            "max": 255
+          },
+          {
+            "type": "label",
+            "text": "B"
+          },
+          {
+            "id": "blue",
+            "type": "slider",
+            "max": 255
+          },
+          {
+            "type": "label",
+            "text": "#"
+          },
+          {
+            "id": "hex",
+            "type": "text_field",
+            "max_length": 6
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "spacer"
+          },
+          {
+            "id": "ok",
+            "type": "button",
+            "text": {
+              "translate": "gui.ok"
+            },
+            "default": true
+          },
+          {
+            "type": "button",
+            "text": {
+              "translate": "gui.cancel"
+            },
+            "on_click": {
+              "type": "close"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
