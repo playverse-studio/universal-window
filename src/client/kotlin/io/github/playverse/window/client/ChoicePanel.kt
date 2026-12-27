@@ -19,6 +19,9 @@ private const val SCROLLBAR = 6
 /** A scrolling grid or list of choices. Lives on the client thread and works in GUI pixels. */
 internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onSelect: (Choice<T>?) -> Unit, private val onAccept: (Choice<T>) -> Unit) : TexturePainter {
 
+    @Volatile
+    lateinit var style: Style
+
     var choices = emptyList<Choice<T>>()
         set(value) {
             field = value
@@ -62,7 +65,7 @@ internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onS
         this.height = height
         if (shouldReveal) reveal()
         scroll = scroll.coerceIn(0, maxScroll)
-        graphics.fill(0, 0, width, height, Theme.color("field"))
+        graphics.fill(0, 0, width, height, style.color("field"))
         val columns = columns
         val hovered = indexAt(hoverX, hoverY)
         for (index in scroll / CELL * columns until minOf(shown.size, ((scroll + height) / CELL + 1) * columns)) {
@@ -71,35 +74,35 @@ internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onS
         val font = Minecraft.getInstance().font
         if (shown.isEmpty()) {
             val text = Component.translatable("universal_window.empty")
-            graphics.drawString(font, text, (width - font.width(text)) / 2, (height - font.lineHeight) / 2, Theme.color("text_disabled"), false)
+            graphics.drawString(font, text, (width - font.width(text)) / 2, (height - font.lineHeight) / 2, style.color("text_disabled"), false)
         }
         drawScrollbar(graphics)
-        graphics.renderOutline(0, 0, width, height, Theme.color("border"))
+        graphics.renderOutline(0, 0, width, height, style.color("border"))
     }
 
     private fun drawChoice(graphics: GuiGraphics, choice: Choice<T>, x: Int, y: Int, isHovered: Boolean) {
         val right = if (isGrid) x + CELL else width - SCROLLBAR
         if (choice === selected) {
-            graphics.fill(x, y, right, y + CELL, Theme.color("selection"))
-            graphics.renderOutline(x, y, right - x, CELL, Theme.color("accent"))
-        } else if (isHovered) graphics.renderOutline(x, y, right - x, CELL, Theme.color("border_light"))
+            graphics.fill(x, y, right, y + CELL, style.color("selection"))
+            graphics.renderOutline(x, y, right - x, CELL, style.color("accent"))
+        } else if (isHovered) graphics.renderOutline(x, y, right - x, CELL, style.color("border_light"))
         choice.icon?.draw(graphics, x + 2, y + 2)
         if (isGrid) return
         val font = Minecraft.getInstance().font
         val textX = x + if (hasIcons) CELL + 2 else 4
         val textY = y + (CELL - font.lineHeight) / 2 + 1
-        graphics.drawString(font, choice.name, textX, textY, Theme.color("text"), false)
+        graphics.drawString(font, choice.name, textX, textY, style.color("text"), false)
         if (choice.id.isEmpty() || choice.id == choice.name) return
         val idX = right - font.width(choice.id) - 4
-        if (idX > textX + font.width(choice.name) + 8) graphics.drawString(font, choice.id, idX, textY, Theme.color("text_disabled"), false)
+        if (idX > textX + font.width(choice.name) + 8) graphics.drawString(font, choice.id, idX, textY, style.color("text_disabled"), false)
     }
 
     private fun drawScrollbar(graphics: GuiGraphics) {
         if (maxScroll == 0) return
         val size = thumbSize()
         val top = scroll * (height - size) / maxScroll
-        graphics.fill(width - SCROLLBAR, 0, width, height, Theme.color("panel"))
-        graphics.fill(width - SCROLLBAR + 1, top + 1, width - 1, top + size - 1, Theme.color("border"))
+        graphics.fill(width - SCROLLBAR, 0, width, height, style.color("panel"))
+        graphics.fill(width - SCROLLBAR + 1, top + 1, width - 1, top + size - 1, style.color("border"))
     }
 
     private fun thumbSize() = max(12, height * height / contentHeight)
@@ -145,7 +148,7 @@ internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onS
 
 /** Hands the input over to the [ChoicePanel] of the window. */
 internal class ChoicesWidget(element: Element) : Widget(
-    ChoicesView(element.context, (element as LayoutElement).builder.window.choices ?: throw LayoutException("choices only work in dialogs"))
+    ChoicesView(element.context, (element as LayoutElement).builder.window.choices?.also { it.style = element.style } ?: throw LayoutException("choices only work in dialogs"))
 )
 
 private class ChoicesView(context: Context, private val panel: ChoicePanel<*>) : TextureView(context) {

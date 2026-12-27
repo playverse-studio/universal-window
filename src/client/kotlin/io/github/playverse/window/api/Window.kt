@@ -19,11 +19,14 @@ interface Window {
     /** The text in the title bar. Replaces the `title` of the layout. */
     var title: String
 
+    /** The size of everything in the window in percent, 100 at first. The window grows and shrinks with it. */
+    var scale: Int
+
     /**
      * Returns the current value of a widget, or null if it has none or the window has not been shown yet.
      *
      * Text fields, combo boxes, lists and radio groups hold a [String], check boxes a [Boolean],
-     * sliders, progress bars and tabs an [Int].
+     * sliders, progress bars and tabs an [Int]. Widget types of other mods can take values of any class.
      */
     operator fun get(widget: String): Any?
 
@@ -50,6 +53,13 @@ interface Window {
 
     /** Calls [listener] with the new value when the player changes a widget, after the `on_change` actions of the layout. */
     fun onChange(widget: String, listener: (Any) -> Unit)
+
+    /**
+     * Calls [listener] when the player tries to close the window, before it closes. It stays open if [listener] returns false.
+     *
+     * [close] does not ask, and neither does leaving the screen in another way, such as by dying.
+     */
+    fun onClosing(listener: () -> Boolean)
 
     /** Calls [listener] once when the window is closed, whether by the player, by code or by leaving the screen. */
     fun onClose(listener: () -> Unit)

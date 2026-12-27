@@ -45,7 +45,8 @@
 | `title` | 제목 | 창 ID |
 | `content` | 창에 넣을 위젯 하나 | 필수 |
 | `width`, `height` | 크기 | 내용에 맞춤 |
-| `padding` | 안쪽 여백 | `10` |
+| `style` | 모양. `swing`, `material`(어두운 파랑), `material_light`(밝은 파랑). [스타일](#스타일) 참고 | `swing` |
+| `padding` | 안쪽 여백 | `10`, Material은 `16` |
 | `modal` | 닫을 때까지 다른 창을 못 쓰게 함 | `false` |
 | `multiple` | 같은 창을 여러 개 띄울 수 있음. 아니면 이미 열린 창을 앞으로 가져옴 | `false` |
 | `resizable`, `closable` | 크기 조절, 닫기 가능 | `true` |
@@ -73,8 +74,8 @@
 
 | `type` | 항목 | 값 |
 |---|---|---|
-| `label` | `text`, `color`, `size` | |
-| `button` | `text`, `color`, `size`, `default`: 입력칸에서 Enter를 누르면 눌림 | |
+| `label` | `text`, `color`, `size`, `background`: 둥근 배경색, `max_lines`: 넘으면 `…`로 줄임 | |
+| `button` | `text`, `color`, `size`, `default`: 입력칸에서 Enter를 누르면 눌림, `variant`: Material 스타일에서 `filled`, `tonal`, `outlined`, `text` | |
 | `check_box` | `text`, `value` | `Boolean` |
 | `radio_group` | `items`, `value`, `horizontal` | `String` |
 | `text_field`, `password_field` | `value`, `hint`, `max_length` | `String` |
@@ -88,7 +89,7 @@
 
 `items`에는 문자열이나 `{ "value": "easy", "text": "쉬움" }`을 넣습니다.
 
-글자는 `"확인"`이나 `{ "translate": "gui.ok" }`처럼 씁니다. 색은 `#RRGGBB`, `#AARRGGBB`나 테마 색 이름입니다.
+글자는 `"확인"`이나 `{ "translate": "gui.ok" }`처럼 씁니다. 색은 `#RRGGBB`, `#AARRGGBB`나 스타일의 색 이름입니다.
 
 ### 공통 항목
 
@@ -112,9 +113,21 @@
 
 `command`와 `message`의 `text`에서 `{id}`는 그 위젯의 값으로 바뀝니다.
 
-### 테마
+### 스타일
 
-리소스팩의 `assets/universal_window/theme.json`에 바꿀 색만 적으면 됩니다. 이름은 [기본 테마](src/client/resources/assets/universal_window/theme.json)에 있습니다.
+![Material 스타일](docs/material.png)
+
+창 항목에 `"style": "material"`을 넣으면 Material 3 모양이 됩니다. 위젯과 코드는 그대로 두고 모양만 바뀝니다. 선택창과 확인창은 먼저 열려 있던 창의 스타일을 따릅니다.
+
+색은 리소스팩에서 바꿀 색만 적으면 됩니다.
+
+| 파일 | 스타일 |
+|---|---|
+| [`assets/universal_window/theme.json`](src/client/resources/assets/universal_window/theme.json) | `swing` |
+| [`assets/universal_window/theme/material.json`](src/client/resources/assets/universal_window/theme/material.json) | `material` |
+| [`assets/universal_window/theme/material_light.json`](src/client/resources/assets/universal_window/theme/material_light.json) | `material_light` |
+
+`assets/universal_window/theme/<이름>.json`에 모든 색을 적으면 그 이름의 Material 스타일이 새로 생깁니다. `panel`, `text`, `accent` 같은 Swing 색 이름은 Material에서도 쓸 수 있습니다.
 
 ## API
 
@@ -136,6 +149,9 @@ Windows.open(SHOP)
 
 - `Windows.open`과 `Dialogs`는 클라이언트 스레드에서 부릅니다. 리스너도 클라이언트 스레드에서 불리므로 마인크래프트 코드를 그대로 쓸 수 있습니다.
 - `Dialogs`에는 `message`, `confirm`, `input`이 있습니다. `JOptionPane`과 달리 기다리지 않고 결과를 콜백으로 줍니다.
+- `window.onClosing { ... }`이 `false`를 돌려주면 플레이어가 창을 닫을 수 없습니다. 저장할지 물어볼 때 씁니다.
+- `window.scale`로 창 전체를 확대하거나 축소합니다. 단위는 %입니다.
+- `tabs` 안의 페이지를 `setVisible`로 숨기면 탭도 사라집니다.
 - `WidgetTypes.register`로 ModernUI 뷰를 새 위젯 종류로 추가할 수 있습니다.
 
 ```kotlin
@@ -219,7 +235,7 @@ repositories {
 }
 
 dependencies {
-	modImplementation("com.github.playverse-studio:universal-window:1.2.0")
+	modImplementation("com.github.playverse-studio:universal-window:1.3.0")
 }
 ```
 

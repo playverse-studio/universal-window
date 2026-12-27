@@ -47,6 +47,17 @@ open class Widget(
     /** Shows what a painter draws. */
     open fun setPainter(painter: TexturePainter) {}
 
+    /** Shows or hides the widget. A hidden widget takes no space. */
+    open fun setVisible(isVisible: Boolean) {
+        view.visibility = if (isVisible) View.VISIBLE else View.GONE
+        this.isVisible = isVisible
+        onVisibilityChange()
+    }
+
+    internal var isVisible = true
+        private set
+    internal var onVisibilityChange = {}
+
     /** Enables or disables the widget. */
     open fun setEnabled(isEnabled: Boolean) {
         view.isEnabled = isEnabled

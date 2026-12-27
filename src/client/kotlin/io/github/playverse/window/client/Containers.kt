@@ -127,17 +127,25 @@ private fun createBorder(element: Element): Widget {
 private fun createGroup(element: Element): Widget {
     val context = element.context
     val title = TextView(context)
-    Theme.style(title, size = 13)
+    val style = (element as LayoutElement).style
+    style.text(title, size = 13)
     title.text = element.text("title")
-    title.background = ColorDrawable(Theme.color("panel"))
+    title.background = ColorDrawable(style.color("panel"))
     title.setPadding(context.dp(4), 0, context.dp(4), 0)
     title.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
     val titleHeight = if (title.text.isEmpty()) 0 else title.measuredHeight
 
-    val box = box(element as LayoutElement, true)
+    val box = box(element, true)
     if (!element.has("padding")) box.pad(element, 8)
     val frame = FrameLayout(context)
-    frame.background = Skin { it.outline(Theme.color("border_light"), max(1, context.dp(1)), top = it.bounds.top + titleHeight / 2) }
+    val stroke = max(1, context.dp(1))
+    frame.background = Skin { brush ->
+        val top = brush.bounds.top + titleHeight / 2
+        if (style.isMaterial) {
+            brush.round(style.color("border_light"), context.dp(12), top = top)
+            brush.round(style.color("panel"), context.dp(12), stroke, top = top)
+        } else brush.outline(style.color("border_light"), stroke, top = top)
+    }
     frame.addView(box, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).also { it.topMargin = titleHeight / 2 + if (titleHeight > 0) context.dp(4) else 0 })
     if (titleHeight > 0) frame.addView(title, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).also { it.marginStart = context.dp(8) })
     return object : Widget(frame) {
@@ -150,6 +158,7 @@ private fun createGroup(element: Element): Widget {
 /** Pages that are switched with the tabs above them. The value is the index of the shown page. */
 private class Tabs(private val element: Element) : Widget(LinearLayout(element.context)) {
 
+    private val style = (element as LayoutElement).style
     private val pages = element.children()
     private val headers = pages.mapIndexed { i, (page, _) -> header(page.text("title"), i) }
     private var selected = 0
@@ -160,26 +169,43 @@ private class Tabs(private val element: Element) : Widget(LinearLayout(element.c
         val root = view as LinearLayout
         root.orientation = LinearLayout.VERTICAL
         val bar = LinearLayout(element.context)
-        headers.forEach { bar.addView(it) }
-        root.addView(bar)
+        headers.forEach { bar.addView(it, if (style.isMaterial) LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f) else LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }
+        root.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         val body = FrameLayout(element.context)
-        val padding = element.context.dp(8)
-        body.setPadding(padding, padding, padding, padding)
-        body.background = Skin { it.outline(Theme.color("border"), max(1, element.context.dp(1))) }
+        if (!style.isMaterial) {
+            val padding = element.context.dp(8)
+            body.setPadding(padding, padding, padding, padding)
+            body.background = Skin { it.outline(style.color("border"), max(1, element.context.dp(1))) }
+        } else body.setPadding(0, element.context.dp(8), 0, 0)
         for ((_, page) in pages) body.addView(page.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(body, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         select(element.int("value"))
+        for ((_, page) in pages) page.onVisibilityChange = { select(selected) }
     }
 
     private fun header(text: String, index: Int): TextView {
         val context = element.context
         val header = TextView(context)
-        Theme.style(header)
+        style.text(header)
         header.text = text
-        header.setPadding(context.dp(12), context.dp(4), context.dp(12), context.dp(4))
-        header.background = Skin { brush ->
-            if (index == selected) brush.fill(Theme.color("selection")) else brush.gradient(Theme.color("button_top"), Theme.color("button_bottom"))
-            brush.outline(Theme.color("border"), max(1, context.dp(1)), bottom = brush.bounds.bottom + context.dp(1))
+        val stroke = max(1, context.dp(1))
+        if (style.isMaterial) {
+            header.gravity = Gravity.CENTER
+            header.setPadding(context.dp(12), context.dp(14), context.dp(12), context.dp(14))
+            header.background = Skin { brush ->
+                val bounds = brush.bounds
+                if (isHovered) brush.fill(style.hover())
+                brush.fill(style.color("border_light"), top = bounds.bottom - stroke)
+                if (index != selected) return@Skin
+                val half = context.dp(28)
+                brush.round(style.color("accent"), context.dp(2), left = bounds.centerX() - half, top = bounds.bottom - context.dp(3), right = bounds.centerX() + half)
+            }
+        } else {
+            header.setPadding(context.dp(12), context.dp(4), context.dp(12), context.dp(4))
+            header.background = Skin { brush ->
+                if (index == selected) brush.fill(style.color("selection")) else brush.gradient(style.color("button_top"), style.color("button_bottom"))
+                brush.outline(style.color("border"), stroke, bottom = brush.bounds.bottom + context.dp(1))
+            }
         }
         header.setOnClickListener {
             if (index == selected) return@setOnClickListener
@@ -191,10 +217,15 @@ private class Tabs(private val element: Element) : Widget(LinearLayout(element.c
 
     private fun select(index: Int) {
         if (pages.isEmpty()) return
-        selected = index.coerceIn(pages.indices)
+        val visible = pages.indices.filter { pages[it].second.isVisible }
+        selected = index.takeIf { it in visible } ?: visible.firstOrNull() ?: index.coerceIn(pages.indices)
         // Invisible pages keep their size, so the window does not change with the tab.
-        pages.forEachIndexed { i, (_, page) -> page.view.visibility = if (i == selected) View.VISIBLE else View.INVISIBLE }
-        headers.forEach { it.invalidate() }
+        pages.forEachIndexed { i, (_, page) ->
+            page.view.visibility = if (!page.isVisible) View.GONE else if (i == selected) View.VISIBLE else View.INVISIBLE
+            headers[i].visibility = if (page.isVisible) View.VISIBLE else View.GONE
+            if (style.isMaterial) headers[i].setTextColor(style.color(if (i == selected) "accent" else "on_surface_variant"))
+            headers[i].invalidate()
+        }
     }
 
     override fun setValue(value: Any) = select((value as Number).toInt())

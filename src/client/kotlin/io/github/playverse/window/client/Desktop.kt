@@ -55,6 +55,8 @@ internal object Desktop {
         val window = OpenWindow(id, Layouts[id])
         window.title = title
         window.choices = choices
+        // A dialog looks like the window it belongs to.
+        windows.lastOrNull()?.let { window.defaultStyle = it.styleName }
         return show(window)
     }
 

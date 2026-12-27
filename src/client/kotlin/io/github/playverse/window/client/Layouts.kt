@@ -29,14 +29,9 @@ internal object Layouts : SimpleSynchronousResourceReloadListener {
     override fun getFabricId(): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, "layouts")
 
     override fun onResourceManagerReload(manager: ResourceManager) {
-        Theme.load(manager.getResourceStack(theme).mapNotNull {
-            try {
-                read(it)
-            } catch (e: JsonParseException) {
-                LOGGER.error("Invalid theme in {}: {}", it.sourcePackId(), e.message)
-                null
-            }
-        })
+        val swing = Style(Style.SWING, readStack(manager.getResourceStack(theme)))
+        val others = manager.listResourceStacks("theme") { it.namespace == MOD_ID && it.path.endsWith(".json") }
+        Styles.load(others.map { (file, stack) -> Style(file.path.removePrefix("theme/").removeSuffix(".json"), readStack(stack)) } + swing)
         layouts = files.listMatchingResources(manager).entries.associate { (file, resource) ->
             val id = files.fileToId(file)
             id to try {
@@ -47,6 +42,15 @@ internal object Layouts : SimpleSynchronousResourceReloadListener {
             }
         }
         Desktop.rebuild()
+    }
+
+    private fun readStack(stack: List<Resource>) = stack.mapNotNull {
+        try {
+            read(it)
+        } catch (e: JsonParseException) {
+            LOGGER.error("Invalid theme in {}: {}", it.sourcePackId(), e.message)
+            null
+        }
     }
 
     private fun read(resource: Resource): JsonObject {

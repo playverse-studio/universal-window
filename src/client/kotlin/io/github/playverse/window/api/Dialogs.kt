@@ -3,12 +3,12 @@ package io.github.playverse.window.api
 import com.mojang.authlib.GameProfile
 import io.github.playverse.window.client.ChoiceDialog
 import io.github.playverse.window.client.ColorDialog
+import io.github.playverse.window.client.Desktop
 import io.github.playverse.window.client.FileDialog
 import io.github.playverse.window.client.blockChoices
 import io.github.playverse.window.client.entityChoices
 import io.github.playverse.window.client.itemChoices
 import io.github.playverse.window.client.playerChoices
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
@@ -112,10 +112,5 @@ object Dialogs {
     @JvmOverloads
     fun <T : Any> createSelectDialog(title: String, choices: List<Choice<T>>, isGrid: Boolean = false): Dialog<T> = ChoiceDialog(title, isGrid) { choices }
 
-    private fun open(name: String, title: String, text: String): Window {
-        val window = Windows.open(ResourceLocation.fromNamespaceAndPath("universal_window", "dialog/$name"))
-        window.title = title
-        window.setText("text", text)
-        return window
-    }
+    private fun open(name: String, title: String, text: String): Window = Desktop.openDialog(name, title).also { it.setText("text", text) }
 }

@@ -15,6 +15,7 @@ import icyllis.modernui.widget.LinearLayout
 import icyllis.modernui.widget.TextView
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** A window with its border and title bar, like Swing's `JInternalFrame`. */
 internal class Frame(context: Context, val desktop: DesktopView, val window: OpenWindow, val order: Int) : LinearLayout(context) {
@@ -46,11 +47,14 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
     private var frameWidth: Int? = null
     private var frameHeight: Int? = null
 
-    private val edge = dp(5f)
-    private val titleHeight = dp(24f)
-    private val title = TextView(context)
-    private val buttons = LinearLayout(context)
-    private val content = FrameLayout(context)
+    private var style = Styles[Style.SWING]
+    private var styled = context
+    private var scale = window.scale
+    private var edge = 0
+    private var titleHeight = 0
+    private var title = TextView(context)
+    private var buttons = LinearLayout(context)
+    private var content = FrameLayout(context)
     private var defaultButton: View? = null
 
     private var dragMode = 0
@@ -60,23 +64,65 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
 
     init {
         orientation = VERTICAL
-        setPadding(edge, edge, edge, edge)
         background = Skin { brush ->
-            brush.fill(Theme.color("panel"))
-            brush.outline(Theme.color(if (isActive) "frame" else "frame_inactive"), context.dp(2))
+            val border = style.color(if (isActive) "frame" else "frame_inactive")
+            if (style.isMaterial) {
+                val radius = if (isMaximized && !isMinimized) 0 else dp(28)
+                brush.round(border, radius)
+                brush.round(style.color("panel"), radius, max(1, dp(1)))
+            } else {
+                brush.fill(style.color("panel"))
+                brush.outline(border, dp(2))
+            }
         }
-        val bar = LinearLayout(context)
-        bar.gravity = Gravity.CENTER_VERTICAL
-        bar.background = Skin { brush ->
-            if (isActive) brush.gradient(Theme.color("title_top"), Theme.color("title_bottom")) else brush.fill(Theme.color("title_inactive"))
-        }
+    }
+
+    private fun dp(value: Number) = styled.dp(value)
+
+    private fun buildFrame() {
+        removeAllViews()
+        edge = dp(5)
+        titleHeight = dp(if (style.isMaterial) 44 else 24)
+        setPadding(edge, edge, edge, edge)
+        title = TextView(styled)
+        style.text(title, size = if (style.isMaterial) 20 else 14)
         title.setSingleLine()
         title.ellipsize = TextUtils.TruncateAt.END
-        title.setPadding(dp(8f), 0, dp(8f), 0)
+        val padding = dp(if (style.isMaterial) 18 else 8)
+        title.setPadding(padding, 0, padding, 0)
+        buttons = LinearLayout(styled)
+        content = FrameLayout(styled)
+        content.visibility = if (isMinimized) GONE else VISIBLE
+        val bar = LinearLayout(styled)
+        bar.gravity = Gravity.CENTER_VERTICAL
+        if (!style.isMaterial) bar.background = Skin { brush ->
+            if (isActive) brush.gradient(style.color("title_top"), style.color("title_bottom")) else brush.fill(style.color("title_inactive"))
+        }
         bar.addView(title, LayoutParams(0, WRAP_CONTENT, 1f))
         bar.addView(buttons)
         addView(bar, LayoutParams(MATCH_PARENT, titleHeight))
         addView(content, LayoutParams(MATCH_PARENT, 0, 1f))
+    }
+
+    /** Applies the scale of the window, keeping its center in place. */
+    fun rescale() {
+        val ratio = window.scale / scale.toFloat()
+        if (ratio == 1f) return
+        fun grow(size: Int?, limit: Int) = size?.let { (it * ratio).roundToInt() to (min(it, limit) - min((it * ratio).roundToInt(), limit)) / 2 }
+        val isMovable = isPlaced && !isMinimized && !isMaximized
+        if (isMovable) {
+            frameX = left
+            frameY = top
+        }
+        grow(frameWidth, desktop.width)?.let { (size, offset) ->
+            frameWidth = size
+            if (isMovable) frameX = (frameX + offset).coerceIn(0, max(0, desktop.width - size))
+        }
+        grow(frameHeight, desktop.height)?.let { (size, offset) ->
+            frameHeight = size
+            if (isMovable) frameY = (frameY + offset).coerceIn(0, max(0, desktop.height - size))
+        }
+        build()
     }
 
     fun setTitle(text: String) {
@@ -92,11 +138,19 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
 
     /** Creates the content from the layout, or shows what is wrong with it. */
     fun build() {
-        content.removeAllViews()
         defaultButton = null
-        Theme.style(title)
-        val builder = WindowBuilder(context, window)
+        scale = window.scale
+        val (found, styleError) = try {
+            Styles[window.styleName] to null
+        } catch (e: LayoutException) {
+            Styles[Style.SWING] to e
+        }
+        style = found
+        styled = style.context(context, scale)
+        buildFrame()
+        val builder = WindowBuilder(styled, window, style)
         try {
+            styleError?.let { throw it }
             window.layout.error?.let { throw LayoutException(it) }
             val root = LayoutElement(builder, window.layout.json, "window")
             setOptions(root)
@@ -116,9 +170,9 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
     }
 
     private fun setOptions(root: LayoutElement) {
-        root.known("title", "multiple")
-        val padding = context.dp(root.int("padding", 10))
-        content.setPadding(padding, padding, padding, padding)
+        root.known("title", "multiple", "style")
+        val padding = dp(root.int("padding", if (style.isMaterial) 16 else 10))
+        content.setPadding(padding, if (style.isMaterial) min(padding, dp(4)) else padding, padding, padding)
         isModal = root.boolean("modal")
         isClosable = root.boolean("closable", true)
         isResizable = root.boolean("resizable", true)
@@ -127,12 +181,12 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         val width = root.int("width")
         val height = root.int("height")
         window.contentSize?.takeIf { !isPlaced }?.let { (contentWidth, contentHeight) ->
-            frameWidth = context.dp(contentWidth) + (edge + padding) * 2
-            frameHeight = context.dp(contentHeight) + (edge + padding) * 2 + titleHeight
+            frameWidth = dp(contentWidth) + (edge + padding) * 2
+            frameHeight = dp(contentHeight) + edge * 2 + content.paddingTop + padding + titleHeight
         }
         if (!isPlaced) {
-            if (width > 0) frameWidth = context.dp(width)
-            if (height > 0) frameHeight = context.dp(height)
+            if (width > 0) frameWidth = dp(width)
+            if (height > 0) frameHeight = dp(height)
         }
     }
 
@@ -140,10 +194,10 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         isModal = false
         isClosable = true
         window.attach(emptyMap())
-        val text = TextView(context)
-        Theme.style(text, Theme.find("error") ?: 0xFFC62828.toInt())
+        val text = TextView(styled)
+        style.text(text, style.find("error") ?: 0xFFC62828.toInt())
         text.text = "${window.id}\n$message"
-        text.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        text.setPadding(dp(12), dp(12), dp(12), dp(12))
         content.removeAllViews()
         content.addView(text)
     }
@@ -159,7 +213,7 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
             brush.outline(color, stroke, bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
             brush.fill(color, bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.top + inset + stroke * 2)
         }
-        if (isClosable) addButton(window::close) { brush, color, stroke, inset ->
+        if (isClosable) addButton(window::requestClose) { brush, color, stroke, inset ->
             val left = brush.bounds.left + inset + stroke / 2f
             val top = brush.bounds.top + inset + stroke / 2f
             val right = brush.bounds.right - inset - stroke / 2f
@@ -170,15 +224,17 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
     }
 
     private fun addButton(onClick: () -> Unit, icon: (Brush, Int, Int, Int) -> Unit) {
-        val button = View(context)
-        val stroke = max(1, dp(1f))
+        val button = View(styled)
+        val stroke = max(1, dp(1))
+        val inset = dp(if (style.isMaterial) 11 else 5)
         button.background = Skin { brush ->
-            raised(brush, stroke)
-            icon(brush, Theme.color("text"), stroke, context.dp(5))
+            if (!style.isMaterial) raised(style, brush, stroke) else if (isHovered) brush.circle(style.hover(), brush.bounds.width() / 2f)
+            icon(brush, style.color(if (style.isMaterial) "on_surface_variant" else "text"), stroke, inset)
         }
         button.setOnClickListener { onClick() }
-        val params = LayoutParams(dp(18f), dp(18f))
-        params.marginEnd = dp(3f)
+        val size = dp(if (style.isMaterial) 32 else 18)
+        val params = LayoutParams(size, size)
+        params.marginEnd = dp(if (style.isMaterial) 6 else 3)
         buttons.addView(button, params)
     }
 
@@ -189,7 +245,7 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
 
     fun measureIn(width: Int, height: Int) {
         when {
-            isMinimized -> measure(exactly(min(dp(180f), width)), exactly(titleHeight + edge * 2))
+            isMinimized -> measure(exactly(min(dp(180), width)), exactly(titleHeight + edge * 2))
             isMaximized -> measure(exactly(width), exactly(height))
             else -> measure(limited(frameWidth, width), limited(frameHeight, height))
         }
@@ -206,11 +262,11 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
         }
         if (!isPlaced) {
             isPlaced = true
-            val offset = if (isModal) 0 else dp(24f) * (order % 8)
+            val offset = if (isModal) 0 else dp(24) * (order % 8)
             frameX = ((width - measuredWidth) / 2 + offset).coerceIn(0, max(0, width - measuredWidth))
             frameY = ((height - measuredHeight) / 2 + offset).coerceIn(0, max(0, height - measuredHeight))
         }
-        val reachable = min(dp(64f), measuredWidth)
+        val reachable = min(dp(64), measuredWidth)
         val x = frameX.coerceIn(reachable - measuredWidth, max(0, width - reachable))
         val y = frameY.coerceIn(0, max(0, height - titleHeight - edge))
         layout(x, y, x + measuredWidth, y + measuredHeight)
@@ -294,8 +350,8 @@ internal class Frame(context: Context, val desktop: DesktopView, val window: Ope
             frameY += dy
             return
         }
-        val minWidth = dp(120f)
-        val minHeight = titleHeight + edge * 2 + dp(16f)
+        val minWidth = dp(120)
+        val minHeight = titleHeight + edge * 2 + dp(16)
         if (dragMode and (LEFT or RIGHT) != 0) {
             val old = frameWidth ?: width
             val new = max(minWidth, if (dragMode and LEFT != 0) old - dx else old + dx)

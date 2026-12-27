@@ -28,7 +28,7 @@ private fun parseAction(json: JsonElement): Action {
     if (json !is JsonObject) throw LayoutException("An action must be an object")
     fun string(name: String) = textOf(json, name) ?: throw LayoutException("The action needs $name")
     return when (val type = string("type")) {
-        "close" -> Action(OpenWindow::close)
+        "close" -> Action(OpenWindow::requestClose)
         "open" -> {
             val id = try {
                 ResourceLocation.parse(string("window"))

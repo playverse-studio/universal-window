@@ -32,7 +32,7 @@ internal fun textOf(json: JsonObject, name: String): String? {
 internal class Option(val value: String, val text: String)
 
 /** Creates the widgets of one window. */
-internal class WindowBuilder(val context: Context, val window: OpenWindow) {
+internal class WindowBuilder(val context: Context, val window: OpenWindow, val style: Style) {
 
     val widgets = LinkedHashMap<String, Widget>()
     var defaultButton: View? = null
@@ -45,7 +45,7 @@ internal class WindowBuilder(val context: Context, val window: OpenWindow) {
         val view = widget.view
         if (element.has("tooltip")) view.tooltipText = element.text("tooltip")
         if (!element.boolean("enabled", true)) widget.setEnabled(false)
-        if (!element.boolean("visible", true)) view.visibility = View.GONE
+        if (!element.boolean("visible", true)) widget.setVisible(false)
         element.id?.let { if (widgets.put(it, widget) != null) throw LayoutException("$path uses the id $it again") }
         return element to widget
     }
@@ -63,6 +63,8 @@ internal class LayoutElement(val builder: WindowBuilder, private val json: JsonO
     private val changeActions = actions("on_change")
 
     override val context get() = builder.context
+
+    val style get() = builder.style
 
     override fun has(name: String) = json.has(name)
 
@@ -89,7 +91,7 @@ internal class LayoutElement(val builder: WindowBuilder, private val json: JsonO
 
     override fun color(name: String, default: String): Int {
         val color = string(name, default)
-        return Theme.find(color) ?: throw LayoutException("$path.$name is not a color: $color")
+        return style.find(color) ?: throw LayoutException("$path.$name is not a color: $color")
     }
 
     override fun children(name: String) = array(name).mapIndexed { i, child -> builder.build(child, "$path.$name[$i]").also { children += it.first } }

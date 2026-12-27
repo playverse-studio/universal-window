@@ -2,7 +2,6 @@ package io.github.playverse.window.client
 
 import com.google.gson.JsonPrimitive
 import icyllis.modernui.mc.MuiModApi
-import icyllis.modernui.view.View
 import io.github.playverse.window.api.TexturePainter
 import io.github.playverse.window.api.Widget
 import io.github.playverse.window.api.Window
@@ -20,6 +19,7 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     private val state = ConcurrentHashMap<String, ConcurrentHashMap<Property, Any>>()
     private val clickListeners = ConcurrentHashMap<String, CopyOnWriteArrayList<() -> Unit>>()
     private val changeListeners = ConcurrentHashMap<String, CopyOnWriteArrayList<(Any) -> Unit>>()
+    private val closingListeners = CopyOnWriteArrayList<() -> Boolean>()
     private val closeListeners = CopyOnWriteArrayList<() -> Unit>()
 
     @Volatile
@@ -27,6 +27,12 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
 
     /** What a dialog lets the player pick from. */
     var choices: ChoicePanel<*>? = null
+
+    /** The style to use if the layout does not name one. */
+    @Volatile
+    var defaultStyle = Style.SWING
+
+    val styleName get() = (layout.json.get("style") as? JsonPrimitive)?.asString ?: defaultStyle
 
     /** Only touched on the UI thread. */
     var frame: Frame? = null
@@ -40,6 +46,14 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
         set(value) {
             customTitle = value
             MuiModApi.postToUiThread { frame?.setTitle(value) }
+        }
+
+    @Volatile
+    override var scale = 100
+        set(value) {
+            require(value in 10..1000) { "Scale out of range: $value" }
+            field = value
+            MuiModApi.postToUiThread { frame?.rescale() }
         }
 
     val isMultiple get() = (layout.json.get("multiple") as? JsonPrimitive)?.asBoolean ?: false
@@ -66,6 +80,10 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
         changeListeners.computeIfAbsent(widget) { CopyOnWriteArrayList() } += listener
     }
 
+    override fun onClosing(listener: () -> Boolean) {
+        closingListeners += listener
+    }
+
     override fun onClose(listener: () -> Unit) {
         closeListeners += listener
     }
@@ -73,6 +91,9 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
     override fun toFront() = MuiModApi.postToUiThread { frame?.let { it.desktop.restore(it) } }
 
     override fun close() = Minecraft.getInstance().execute { Desktop.close(this) }
+
+    /** Closes the window on behalf of the player. */
+    fun requestClose() = Minecraft.getInstance().execute { if (isOpen && closingListeners.all { it() }) close() }
 
     fun notifyClosed() = closeListeners.forEach { it() }
 
@@ -110,7 +131,7 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
                 }
                 Property.PAINTER -> widget.setPainter(value as TexturePainter)
                 Property.ENABLED -> widget.setEnabled(value as Boolean)
-                Property.VISIBLE -> widget.view.visibility = if (value as Boolean) View.VISIBLE else View.GONE
+                Property.VISIBLE -> widget.setVisible(value as Boolean)
             }
         } catch (e: ClassCastException) {
             LOGGER.error("Wrong value for {} in window {}: {}", name, id, value, e)

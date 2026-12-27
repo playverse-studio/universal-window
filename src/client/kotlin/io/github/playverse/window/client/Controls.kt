@@ -1,5 +1,6 @@
 package io.github.playverse.window.client
 
+import icyllis.modernui.R
 import icyllis.modernui.core.Context
 import icyllis.modernui.graphics.Image
 import icyllis.modernui.graphics.Rect
@@ -7,6 +8,7 @@ import icyllis.modernui.graphics.drawable.ColorDrawable
 import icyllis.modernui.graphics.drawable.Drawable
 import icyllis.modernui.text.Editable
 import icyllis.modernui.text.InputFilter
+import icyllis.modernui.text.TextUtils
 import icyllis.modernui.text.TextWatcher
 import icyllis.modernui.text.method.PasswordTransformationMethod
 import icyllis.modernui.view.Gravity
@@ -15,6 +17,7 @@ import icyllis.modernui.view.ViewGroup
 import icyllis.modernui.view.ViewGroup.LayoutParams.MATCH_PARENT
 import icyllis.modernui.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import icyllis.modernui.widget.ArrayAdapter
+import icyllis.modernui.widget.Button
 import icyllis.modernui.widget.CheckBox
 import icyllis.modernui.widget.EditText
 import icyllis.modernui.widget.ImageView
@@ -33,16 +36,25 @@ import kotlin.math.max
 internal fun registerControls() {
     WidgetTypes.register("label") { element ->
         val label = TextView(element.context)
-        Theme.style(label, element.color("color", "text"), element.int("size", 14))
+        element.styled(label)
         label.text = element.text("text")
+        if (element.has("max_lines")) {
+            label.maxLines = element.int("max_lines")
+            label.ellipsize = TextUtils.TruncateAt.END
+        }
+        if (element.has("background")) {
+            val color = element.color("background", "")
+            label.background = Skin { it.round(color, it.bounds.height() / 2) }
+            label.setPadding(label.dp(12f), label.dp(5f), label.dp(12f), label.dp(5f))
+        }
         Widget(label)
     }
     WidgetTypes.register("button", ::createButton)
     WidgetTypes.register("check_box", ::CheckBoxWidget)
     WidgetTypes.register("radio_group", ::RadioWidget)
-    WidgetTypes.register("text_field") { TextWidget(it, EditText(it.context)) }
-    WidgetTypes.register("password_field") { TextWidget(it, EditText(it.context)) }
-    WidgetTypes.register("text_area") { TextWidget(it, EditText(it.context)) }
+    WidgetTypes.register("text_field") { TextWidget(it, it.field()) }
+    WidgetTypes.register("password_field") { TextWidget(it, it.field()) }
+    WidgetTypes.register("text_area") { TextWidget(it, it.field()) }
     WidgetTypes.register("combo_box", ::ComboWidget)
     WidgetTypes.register("list", ::ListWidget)
     WidgetTypes.register("slider", ::SliderWidget)
@@ -59,32 +71,59 @@ private class Blank(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension(resolveSize(0, widthMeasureSpec), resolveSize(0, heightMeasureSpec))
 }
 
+private val Element.style get() = (this as LayoutElement).style
+
+private val VARIANTS = mapOf(
+    "filled" to R.style.Widget_Material3_Button, "tonal" to R.style.Widget_Material3_Button_TonalButton,
+    "outlined" to R.style.Widget_Material3_Button_OutlinedButton, "text" to R.style.Widget_Material3_Button_TextButton
+)
+
+private fun Element.styled(view: TextView) = style.text(view, color("color", "text"), int("size", 14))
+
+private fun Element.field() = if (style.isMaterial) EditText(context, null, R.attr.editTextOutlinedStyle) else EditText(context)
+
 private val Element.stroke get() = max(1, context.dp(1))
 
 private fun Element.fieldSkin(): Skin {
     val stroke = stroke
     return Skin { brush ->
-        brush.fill(Theme.color(if (isEnabled) "field" else "panel"))
-        brush.outline(Theme.color(if (isFocused) "accent" else "border"), stroke)
+        val fill = style.color(if (isEnabled) "field" else "panel")
+        val border = style.color(if (isFocused) "accent" else "border")
+        if (style.isMaterial) {
+            brush.round(border, context.dp(8))
+            brush.round(fill, context.dp(8), stroke)
+        } else {
+            brush.fill(fill)
+            brush.outline(border, stroke)
+        }
     }
 }
 
 private fun createButton(element: Element): Widget {
     val context = element.context
-    val button = TextView(context)
-    Theme.style(button, element.color("color", "text"), element.int("size", 14))
+    val isDefault = element.boolean("default")
+    val variant = element.string("variant", if (isDefault) "filled" else "outlined")
+    val material = VARIANTS[variant] ?: (element as LayoutElement).fail("variant", VARIANTS.keys.joinToString())
+    val style = element.style
+    val button = if (style.isMaterial) Button(context, null, null, material) else TextView(context)
+    if (isDefault) (element as LayoutElement).builder.defaultButton = button
     button.text = element.text("text")
+    button.setOnClickListener { element.clicked() }
+    if (style.isMaterial) {
+        button.typeface = Style.SANS_SERIF
+        if (element.has("color")) button.setTextColor(element.color("color", "text"))
+        if (element.has("size")) button.textSize = element.int("size").toFloat()
+        return Widget(button)
+    }
+    element.styled(button)
     button.gravity = Gravity.CENTER
     button.setPadding(context.dp(14), context.dp(5), context.dp(14), context.dp(5))
     val stroke = element.stroke
-    val isDefault = element.boolean("default")
     button.background = Skin { brush ->
-        raised(brush, stroke)
-        if (isDefault && isEnabled) brush.outline(Theme.color("accent"), stroke * 2)
+        raised(style, brush, stroke)
+        if (isDefault && isEnabled) brush.outline(style.color("accent"), stroke * 2)
     }
     button.isFocusable = true
-    button.setOnClickListener { element.clicked() }
-    if (isDefault) (element as LayoutElement).builder.defaultButton = button
     return Widget(button)
 }
 
@@ -104,9 +143,9 @@ private fun Element.checkSkin(isRound: Boolean): Skin {
     val stroke = stroke
     return Skin(size, size) { brush ->
         val bounds = brush.bounds
-        val border = Theme.color(if (isEnabled && isHovered) "accent" else "border")
-        val fill = Theme.color(if (!isEnabled) "panel" else if (isPressed) "button_pressed" else "field")
-        val mark = Theme.color(if (isEnabled) "text" else "text_disabled")
+        val border = style.color(if (isEnabled && isHovered) "accent" else "border")
+        val fill = style.color(if (!isEnabled) "panel" else if (isPressed) "button_pressed" else "field")
+        val mark = style.color(if (isEnabled) "text" else "text_disabled")
         if (isRound) {
             val radius = bounds.width() / 2f
             brush.circle(border, radius)
@@ -123,18 +162,20 @@ private fun Element.checkSkin(isRound: Boolean): Skin {
     }
 }
 
-private class CheckBoxWidget(element: Element) : Widget(CheckBox(element.context, null, null, null)) {
+private class CheckBoxWidget(element: Element) : Widget(if (element.style.isMaterial) CheckBox(element.context) else CheckBox(element.context, null, null, null)) {
 
     private val box = view as CheckBox
 
     override val value get() = box.isChecked
 
     init {
-        Theme.style(box)
+        element.style.text(box)
         box.text = element.text("text")
-        box.buttonDrawable = element.checkSkin(false)
         box.gravity = Gravity.CENTER_VERTICAL
-        box.setPadding(element.context.dp(6), 0, 0, 0)
+        if (!element.style.isMaterial) {
+            box.buttonDrawable = element.checkSkin(false)
+            box.setPadding(element.context.dp(6), 0, 0, 0)
+        }
         box.isChecked = element.boolean("value")
         box.setOnCheckedChangeListener { _, isChecked -> element.changed(isChecked) }
         box.setOnClickListener { element.clicked() }
@@ -173,12 +214,15 @@ private class RadioWidget(private val element: Element) : Widget(LinearLayout(el
     }
 
     private fun create(option: Option): RadioButton {
-        val button = RadioButton(element.context, null, null, null)
-        Theme.style(button)
+        val isMaterial = element.style.isMaterial
+        val button = if (isMaterial) RadioButton(element.context) else RadioButton(element.context, null, null, null)
+        element.style.text(button)
         button.text = option.text
-        button.buttonDrawable = element.checkSkin(true)
         button.gravity = Gravity.CENTER_VERTICAL
-        button.setPadding(element.context.dp(6), 0, 0, 0)
+        if (!isMaterial) {
+            button.buttonDrawable = element.checkSkin(true)
+            button.setPadding(element.context.dp(6), 0, 0, 0)
+        }
         button.isEnabled = isGroupEnabled
         button.setOnClickListener {
             setValue(option.value)
@@ -204,11 +248,14 @@ private class TextWidget(element: Element, private val input: EditText) : Widget
     init {
         val context = element.context
         val isArea = (element as LayoutElement).type == "text_area"
-        Theme.style(input)
-        input.setHintTextColor(Theme.color("text_disabled"))
+        val style = element.style
+        style.text(input)
+        input.setHintTextColor(style.color("text_disabled"))
         input.setHint(element.text("hint"))
-        input.background = element.fieldSkin()
-        input.setPadding(context.dp(6), context.dp(4), context.dp(6), context.dp(4))
+        if (!style.isMaterial) {
+            input.background = element.fieldSkin()
+            input.setPadding(context.dp(6), context.dp(4), context.dp(6), context.dp(4))
+        }
         input.minWidth = context.dp(140)
         if (isArea) {
             input.gravity = Gravity.TOP or Gravity.START
@@ -234,31 +281,36 @@ private class TextWidget(element: Element, private val input: EditText) : Widget
     override fun setText(text: String) = setValue(text)
 }
 
-private class ComboWidget(private val element: Element) : Widget(Spinner(element.context, null, null, null)) {
+private class ComboWidget(private val element: Element) : Widget(if (element.style.isMaterial) Spinner(element.context) else Spinner(element.context, null, null, null)) {
 
     private val spinner = view as Spinner
+    private val style = element.style
     private var options = emptyList<Option>()
 
     override val value get() = options.getOrNull(spinner.selectedItemPosition)?.value
 
     init {
+        if (!style.isMaterial) addSkin()
+        show((element as LayoutElement).options())
+        if (element.has("value")) setValue(element.string("value"))
+        spinner.setOnItemSelectedListener { _, _, position, _ -> options.getOrNull(position)?.let { element.changed(it.value) } }
+    }
+
+    private fun addSkin() {
         val context = element.context
         val stroke = element.stroke
         val arrow = context.dp(4)
         spinner.background = Skin(padding = Rect(context.dp(2), 0, context.dp(20), 0)) { brush ->
-            raised(brush, stroke)
+            raised(style, brush, stroke)
             val x = brush.bounds.right - context.dp(12)
             val y = brush.bounds.centerY() - arrow / 2
-            for (i in 0..arrow) brush.fill(Theme.color(if (isEnabled) "text" else "text_disabled"), x - arrow + i, y + i, x + arrow - i, y + i + 1)
+            for (i in 0..arrow) brush.fill(style.color(if (isEnabled) "text" else "text_disabled"), x - arrow + i, y + i, x + arrow - i, y + i + 1)
         }
         spinner.setPopupBackgroundDrawable(Skin(padding = Rect(stroke, stroke, stroke, stroke)) {
-            it.fill(Theme.color("field"))
-            it.outline(Theme.color("accent"), stroke)
+            it.fill(style.color("field"))
+            it.outline(style.color("accent"), stroke)
         })
         spinner.dropDownVerticalOffset = 0
-        show((element as LayoutElement).options())
-        if (element.has("value")) setValue(element.string("value"))
-        spinner.setOnItemSelectedListener { _, _, position, _ -> options.getOrNull(position)?.let { element.changed(it.value) } }
     }
 
     private fun show(options: List<Option>) {
@@ -272,14 +324,14 @@ private class ComboWidget(private val element: Element) : Widget(Spinner(element
     }
 
     private fun item(text: String, isInPopup: Boolean) = TextView(element.context).also {
-        Theme.style(it)
+        style.text(it)
         it.text = text
         it.setSingleLine()
-        it.setPadding(it.dp(6f), it.dp(4f), it.dp(6f), it.dp(4f))
+        if (style.isMaterial) it.setPadding(it.dp(12f), it.dp(8f), it.dp(12f), it.dp(8f)) else it.setPadding(it.dp(6f), it.dp(4f), it.dp(6f), it.dp(4f))
         it.layoutParams = ViewGroup.LayoutParams(if (isInPopup) MATCH_PARENT else WRAP_CONTENT, WRAP_CONTENT)
         if (isInPopup) {
             it.minWidth = spinner.width - element.stroke * 2
-            it.background = Skin { brush -> if (isHovered || isPressed) brush.fill(Theme.color("selection")) }
+            it.background = Skin { brush -> if (isHovered || isPressed) brush.fill(style.color("selection")) }
         } else it.isEnabled = spinner.isEnabled
     }
 
@@ -304,7 +356,8 @@ private class ListWidget(private val element: Element) : Widget(ScrollView(eleme
         val scroll = view as ScrollView
         val stroke = element.stroke
         scroll.background = element.fieldSkin()
-        scroll.setPadding(stroke, stroke, stroke, stroke)
+        val padding = if (element.style.isMaterial) element.context.dp(4) else stroke
+        scroll.setPadding(padding, padding, padding, padding)
         scroll.minimumHeight = element.context.dp(48)
         scroll.minimumWidth = element.context.dp(100)
         rows.orientation = LinearLayout.VERTICAL
@@ -319,11 +372,18 @@ private class ListWidget(private val element: Element) : Widget(ScrollView(eleme
         rows.removeAllViews()
         for (option in options) {
             val row = TextView(element.context)
-            Theme.style(row)
+            val style = element.style
+            style.text(row)
             row.text = option.text
             row.isEnabled = isGroupEnabled
             row.setPadding(row.dp(6f), row.dp(3f), row.dp(6f), row.dp(3f))
-            row.background = Skin { brush -> if (option.value == selected) brush.fill(Theme.color("selection")) }
+            if (style.isMaterial) row.setPadding(row.dp(10f), row.dp(7f), row.dp(10f), row.dp(7f))
+            row.background = Skin { brush ->
+                val isSelected = option.value == selected
+                if (style.isMaterial) {
+                    if (isSelected || isHovered) brush.round(if (isSelected) style.color("selection") else style.hover(), element.context.dp(6))
+                } else if (isSelected) brush.fill(style.color("selection"))
+            }
             row.setOnClickListener {
                 setValue(option.value)
                 element.changed(option.value)
@@ -347,35 +407,40 @@ private class ListWidget(private val element: Element) : Widget(ScrollView(eleme
     }
 }
 
-private class SliderWidget(element: Element) : Widget(SeekBar(element.context, null, null, null)) {
+private class SliderWidget(element: Element) : Widget(if (element.style.isMaterial) SeekBar(element.context) else SeekBar(element.context, null, null, null)) {
 
     private val bar = view as SeekBar
 
     override val value get() = bar.progress
 
     init {
-        val context = element.context
-        val stroke = element.stroke
-        val thumbWidth = context.dp(10)
-        val thumbHeight = context.dp(18)
         bar.max = element.int("max", 100)
         bar.min = element.int("min")
         bar.progress = element.int("value", bar.min)
-        bar.minimumWidth = context.dp(140)
+        bar.minimumWidth = element.context.dp(140)
+        if (!element.style.isMaterial) addSkin(element)
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = element.changed(progress)
+        })
+    }
+
+    private fun addSkin(element: Element) {
+        val context = element.context
+        val style = element.style
+        val stroke = element.stroke
+        val thumbWidth = context.dp(10)
+        val thumbHeight = context.dp(18)
         bar.progressDrawable = Skin(context.dp(140), thumbHeight) { brush ->
             val bounds = brush.bounds
             val top = bounds.centerY() - context.dp(2)
             val bottom = bounds.centerY() + context.dp(2)
-            brush.fill(Theme.color("field"), top = top, bottom = bottom)
-            brush.fill(Theme.color("selection"), top = top, right = bounds.left + bounds.width() * level / Drawable.MAX_LEVEL, bottom = bottom)
-            brush.outline(Theme.color("border"), stroke, top = top, bottom = bottom)
+            brush.fill(style.color("field"), top = top, bottom = bottom)
+            brush.fill(style.color("selection"), top = top, right = bounds.left + bounds.width() * level / Drawable.MAX_LEVEL, bottom = bottom)
+            brush.outline(style.color("border"), stroke, top = top, bottom = bottom)
         }
-        bar.thumb = Skin(thumbWidth, thumbHeight) { raised(it, stroke) }
+        bar.thumb = Skin(thumbWidth, thumbHeight) { raised(style, it, stroke) }
         bar.thumbOffset = thumbWidth / 2
         bar.setPadding(thumbWidth / 2, 0, thumbWidth / 2, 0)
-        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = element.changed(progress)
-        })
     }
 
     override fun setValue(value: Any) {
@@ -395,14 +460,23 @@ private class ProgressWidget(element: Element) : Widget(TextView(element.context
 
     init {
         val stroke = element.stroke
-        Theme.style(label, size = 12)
+        val style = element.style
+        style.text(label, size = 12)
         label.gravity = Gravity.CENTER
         label.minWidth = element.context.dp(140)
+        if (style.isMaterial && !showsText) label.height = element.context.dp(4)
         label.background = Skin { brush ->
             val ratio = ((value - min).toFloat() / max(1, max - min)).coerceIn(0f, 1f)
-            brush.fill(Theme.color("field"))
-            brush.fill(Theme.color("selection"), right = brush.bounds.left + (brush.bounds.width() * ratio).toInt())
-            brush.outline(Theme.color("border"), stroke)
+            val right = brush.bounds.left + (brush.bounds.width() * ratio).toInt()
+            if (style.isMaterial) {
+                val radius = brush.bounds.height() / 2
+                brush.round(style.color("surface_container_highest"), radius)
+                if (ratio > 0) brush.round(style.color(if (showsText) "primary_container" else "accent"), radius, right = max(right, brush.bounds.left + radius * 2))
+            } else {
+                brush.fill(style.color("field"))
+                brush.fill(style.color("selection"), right = right)
+                brush.outline(style.color("border"), stroke)
+            }
         }
         update()
     }

@@ -50,7 +50,7 @@ internal class DesktopView(context: Context) : ViewGroup(context) {
     }
 
     fun closeActive() {
-        active?.takeIf { it.isClosable }?.window?.close()
+        active?.takeIf { it.isClosable }?.window?.requestClose()
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
