@@ -1,6 +1,8 @@
 package io.github.playverse.window.api
 
 import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.network.chat.Component
+import java.util.function.Supplier
 
 /** A modal window that asks for a [T]. Create one with [Dialogs] and [show] it, as often as needed. */
 interface Dialog<T : Any> {
@@ -24,7 +26,11 @@ interface Dialog<T : Any> {
  * @property id a second name to show and to search for, such as `minecraft:stone`
  * @property icon draws a picture, or null for none
  */
-class Choice<T : Any> @JvmOverloads constructor(val value: T, val name: String, val id: String = "", val icon: ChoiceIcon? = null)
+class Choice<T : Any> @JvmOverloads constructor(val value: T, val name: String, val id: String = "", val icon: ChoiceIcon? = null) {
+
+    /** Returns the lines to show at the mouse pointer, or null to show the name and the ID. Called every frame while the mouse is over the choice. */
+    var tooltip: Supplier<List<Component>>? = null
+}
 
 /** Draws the picture of a [Choice]. */
 fun interface ChoiceIcon {

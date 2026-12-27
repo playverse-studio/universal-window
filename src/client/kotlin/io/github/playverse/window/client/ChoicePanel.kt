@@ -7,6 +7,7 @@ import io.github.playverse.window.api.Element
 import io.github.playverse.window.api.TextureFrame
 import io.github.playverse.window.api.TexturePainter
 import io.github.playverse.window.api.Widget
+import net.minecraft.ChatFormatting
 import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
@@ -71,6 +72,8 @@ internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onS
         for (index in scroll / CELL * columns until minOf(shown.size, ((scroll + height) / CELL + 1) * columns)) {
             drawChoice(graphics, shown[index], index % columns * CELL, index / columns * CELL - scroll, index == hovered)
         }
+        // A dialog that opens above this one does not end the hover until the mouse moves.
+        if (hovered != null && Desktop.windows.lastOrNull { it.isModal }?.choices === this) TextureSurfaces.tooltip = tooltipOf(shown[hovered])
         val font = Minecraft.getInstance().font
         if (shown.isEmpty()) {
             val text = Component.translatable("universal_window.empty")
@@ -79,6 +82,11 @@ internal class ChoicePanel<T : Any>(private val isGrid: Boolean, private val onS
         drawScrollbar(graphics)
         graphics.renderOutline(0, 0, width, height, style.color("border"))
     }
+
+    private fun tooltipOf(choice: Choice<T>) = choice.tooltip?.get() ?: listOfNotNull(
+        Component.literal(choice.name),
+        choice.id.takeIf { it.isNotEmpty() && it != choice.name }?.let { Component.literal(it).withStyle(ChatFormatting.GRAY) }
+    )
 
     private fun drawChoice(graphics: GuiGraphics, choice: Choice<T>, x: Int, y: Int, isHovered: Boolean) {
         val right = if (isGrid) x + CELL else width - SCROLLBAR

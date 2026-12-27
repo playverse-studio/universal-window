@@ -57,6 +57,7 @@ internal class OpenWindow(override val id: ResourceLocation, @Volatile var layou
         }
 
     val isMultiple get() = (layout.json.get("multiple") as? JsonPrimitive)?.asBoolean ?: false
+    val isModal get() = (layout.json.get("modal") as? JsonPrimitive)?.asBoolean ?: false
 
     private fun layoutTitle() = try {
         textOf(layout.json, "title") ?: id.toString()

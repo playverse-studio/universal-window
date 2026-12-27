@@ -4,11 +4,14 @@ import com.mojang.authlib.GameProfile
 import io.github.playverse.window.api.Choice
 import io.github.playverse.window.api.Dialog
 import io.github.playverse.window.api.Window
+import net.minecraft.ChatFormatting
 import net.minecraft.ResourceLocationException
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.PlayerFaceRenderer
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.tags.TagKey
 import net.minecraft.world.entity.EntityType
@@ -21,6 +24,7 @@ import net.minecraft.world.level.block.Block
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.function.Supplier
 import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
@@ -49,14 +53,26 @@ private fun <T : Any> choice(id: ResourceLocation, value: T, name: String, item:
     return Choice(value, name, id.toString(), stack?.let { { graphics, x, y -> graphics.renderItem(it, x, y) } })
 }
 
+private fun <T : Any> Choice<T>.withItemTooltip(item: ItemLike): Choice<T> {
+    val stack = ItemStack(item)
+    if (stack.isEmpty) return this
+    tooltip = Supplier {
+        val client = Minecraft.getInstance()
+        // Advanced tooltips have the ID already.
+        val id = if (client.options.advancedItemTooltips) null else Component.literal(id).withStyle(ChatFormatting.GRAY)
+        Screen.getTooltipFromItem(client, stack) + listOfNotNull(id)
+    }
+    return this
+}
+
 internal fun itemChoices(type: String?): () -> List<Choice<Item>> {
     val items = matching(BuiltInRegistries.ITEM, type)
-    return { items().filter { it.second != Items.AIR }.map { (id, item) -> choice(id, item, item.description.string, item) } }
+    return { items().filter { it.second != Items.AIR }.map { (id, item) -> choice(id, item, item.description.string, item).withItemTooltip(item) } }
 }
 
 internal fun blockChoices(type: String?): () -> List<Choice<Block>> {
     val blocks = matching(BuiltInRegistries.BLOCK, type)
-    return { blocks().filter { !it.second.defaultBlockState().isAir }.map { (id, block) -> choice(id, block, block.name.string, block) } }
+    return { blocks().filter { !it.second.defaultBlockState().isAir }.map { (id, block) -> choice(id, block, block.name.string, block).withItemTooltip(block) } }
 }
 
 internal fun entityChoices(type: String?): () -> List<Choice<EntityType<*>>> {

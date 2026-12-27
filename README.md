@@ -197,6 +197,12 @@ val kits = listOf(
 Dialogs.createSelectDialog("직업 선택", kits).show { kit -> }
 ```
 
+마우스를 올리면 포인터 옆에 이름과 ID가 뜹니다. 아이템과 블록은 인벤토리와 같은 툴팁이 나옵니다. 직접 만든 항목은 `tooltip`으로 내용을 바꿀 수 있습니다.
+
+```kotlin
+Choice("warrior", "전사").also { it.tooltip = Supplier { listOf(Component.literal("전사"), Component.literal("체력이 높음")) } }
+```
+
 모양은 `assets/universal_window/window/dialog/`의 `select.json`, `color.json`, `file.json`으로 바꿀 수 있습니다.
 
 ### 텍스처 창

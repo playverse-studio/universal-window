@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.network.chat.Component
 import org.joml.Matrix4f
 import org.lwjgl.opengl.GL33C
 import java.util.concurrent.CopyOnWriteArrayList
@@ -84,11 +85,19 @@ internal object TextureSurfaces {
 
     private val surfaces = CopyOnWriteArrayList<TextureSurface>()
 
+    /** Shown at the mouse pointer above all windows. Has to be set again in every frame. */
+    var tooltip = emptyList<Component>()
+
     fun register() = ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
-        if (Desktop.isShownBy(screen)) ScreenEvents.beforeRender(screen).register { _, graphics, _, _, _ ->
+        if (!Desktop.isShownBy(screen)) return@register
+        ScreenEvents.beforeRender(screen).register { _, graphics, _, _, _ ->
             graphics.flush()
+            tooltip = emptyList()
             val partialTick = Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false)
             surfaces.forEach { it.paint(partialTick) }
+        }
+        ScreenEvents.afterRender(screen).register { _, graphics, mouseX, mouseY, _ ->
+            if (tooltip.isNotEmpty()) graphics.renderComponentTooltip(Minecraft.getInstance().font, tooltip, mouseX, mouseY)
         }
     }
 
