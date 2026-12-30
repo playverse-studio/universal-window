@@ -1,7 +1,6 @@
 package io.github.playverse.window.client
 
 import io.github.playverse.window.api.WidgetTypes
-import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -16,9 +15,9 @@ import org.slf4j.LoggerFactory
 internal const val MOD_ID = "universal_window"
 internal val LOGGER: Logger = LoggerFactory.getLogger("Universal Window")
 
-internal object WindowClient : ClientModInitializer {
+internal object WindowClient {
 
-    override fun onInitializeClient() {
+    fun onInitializeClient() {
         registerControls()
         registerContainers()
         WidgetTypes.register("choices", ::ChoicesWidget)
@@ -32,7 +31,7 @@ internal object WindowClient : ClientModInitializer {
                         .executes {
                             val id = it.getArgument("id", ResourceLocation::class.java)
                             // The chat screen closes itself after running the command.
-                            it.source.client.tell { Desktop.open(id) }
+                            net.minecraft.client.Minecraft.getInstance().tell { Desktop.open(id) }
                             1
                         }
                 )

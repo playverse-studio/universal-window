@@ -11,10 +11,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			{
-				"value": "io.github.playverse.window.client.WindowClient",
-				"adapter": "kotlin"
-			}
+			"io.github.playverse.window.client.WindowClientFabric"
 		]
 	},
 	"depends": {
